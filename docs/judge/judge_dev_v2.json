@@ -1,0 +1,240 @@
+{
+ "n": 85,
+ "n_sequences": 11,
+ "kappa": 0.37558862309286123,
+ "kappa_ci95_by_sequence": [
+  0.22828452424621173,
+  0.5143382736082173
+ ],
+ "raw_agreement": 0.5411764705882353,
+ "majority_baseline_accuracy": 0.3764705882352941,
+ "macro_f1": 0.40293077823815526,
+ "labels": [
+  "motion_blur",
+  "low_texture",
+  "illumination",
+  "handling_event",
+  "no_visual_cause",
+  "unclear"
+ ],
+ "confusion_human_rows_judge_cols": [
+  [
+   11,
+   0,
+   3,
+   0,
+   3,
+   0
+  ],
+  [
+   1,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  [
+   1,
+   1,
+   15,
+   2,
+   9,
+   0
+  ],
+  [
+   0,
+   0,
+   1,
+   1,
+   0,
+   0
+  ],
+  [
+   2,
+   5,
+   5,
+   4,
+   16,
+   0
+  ],
+  [
+   0,
+   0,
+   0,
+   1,
+   0,
+   0
+  ]
+ ],
+ "per_class": {
+  "motion_blur": {
+   "precision": 0.7333333333333333,
+   "recall": 0.6470588235294118,
+   "support": 17
+  },
+  "low_texture": {
+   "precision": 0.3333333333333333,
+   "recall": 0.6,
+   "support": 5
+  },
+  "illumination": {
+   "precision": 0.625,
+   "recall": 0.5357142857142857,
+   "support": 28
+  },
+  "handling_event": {
+   "precision": 0.125,
+   "recall": 0.5,
+   "support": 2
+  },
+  "no_visual_cause": {
+   "precision": 0.5517241379310345,
+   "recall": 0.5,
+   "support": 32
+  },
+  "unclear": {
+   "precision": 0.0,
+   "recall": 0.0,
+   "support": 1
+  }
+ },
+ "judge_label_counts": {
+  "illumination": 24,
+  "no_visual_cause": 29,
+  "motion_blur": 15,
+  "low_texture": 9,
+  "handling_event": 8
+ },
+ "human_label_counts": {
+  "motion_blur": 17,
+  "illumination": 28,
+  "no_visual_cause": 32,
+  "low_texture": 5,
+  "handling_event": 2,
+  "unclear": 1
+ },
+ "windows_not_unanimous": 1,
+ "repeats": 3,
+ "by_source": {
+  "injected": {
+   "n": 27,
+   "kappa": 0.3938775510204082,
+   "raw_agreement": 0.5925925925925926
+  },
+  "control": {
+   "n": 23,
+   "kappa": 0.4420485175202157,
+   "raw_agreement": 0.6086956521739131
+  },
+  "natural": {
+   "n": 35,
+   "kappa": 0.21948356807511737,
+   "raw_agreement": 0.45714285714285713
+  }
+ },
+ "per_sequence": {
+  "MH_01_easy": {
+   "n": 9,
+   "agree": 5
+  },
+  "MH_02_easy": {
+   "n": 7,
+   "agree": 3
+  },
+  "MH_03_medium": {
+   "n": 9,
+   "agree": 4
+  },
+  "MH_04_difficult": {
+   "n": 7,
+   "agree": 6
+  },
+  "MH_05_difficult": {
+   "n": 7,
+   "agree": 4
+  },
+  "V1_01_easy": {
+   "n": 8,
+   "agree": 6
+  },
+  "V1_02_medium": {
+   "n": 3,
+   "agree": 2
+  },
+  "V1_03_difficult": {
+   "n": 4,
+   "agree": 1
+  },
+  "V2_01_easy": {
+   "n": 12,
+   "agree": 4
+  },
+  "V2_02_medium": {
+   "n": 9,
+   "agree": 4
+  },
+  "V2_03_difficult": {
+   "n": 10,
+   "agree": 7
+  }
+ },
+ "disagreements": [
+  {
+   "window_id": "03e582781a",
+   "human": "illumination",
+   "judge": "no_visual_cause",
+   "confidence": 0.6,
+   "evidence": "Frames are sharp and well exposed, with rich texture from pipes and machinery throughout. The viewpoint changes smoothly as the drone approaches the pipes, with no visible blur, lighting changes, or abrupt jumps."
+  },
+  {
+   "window_id": "08dbf677c8",
+   "human": "illumination",
+   "judge": "no_visual_cause",
+   "confidence": 0.6,
+   "evidence": "The frames are sharp and well exposed, with plenty of texture from the pipes and machinery. The view changes smoothly across frames, with no blur, flicker or abrupt jumps."
+  },
+  {
+   "window_id": "6ee79db776",
+   "human": "motion_blur",
+   "judge": "no_visual_cause",
+   "confidence": 0.6,
+   "evidence": "Frames are sharp and well exposed with plenty of texture (boxes, fan, mattress, floor debris, panels). The view changes smoothly with no visible blur, lighting changes, or abrupt jumps."
+  },
+  {
+   "window_id": "a68f048374",
+   "human": "no_visual_cause",
+   "judge": "motion_blur",
+   "confidence": 0.6,
+   "evidence": "The last two frames show heavy smearing as the drone approaches the box, with streaked edges and a close, blurry foreground. Earlier frames are sharp and well textured."
+  },
+  {
+   "window_id": "a914c84146",
+   "human": "illumination",
+   "judge": "no_visual_cause",
+   "confidence": 0.6,
+   "evidence": "Frames are sharp and well exposed, with plenty of texture from pipes, tanks, railings and the background structure. The view changes smoothly as the drone moves, with no visible blur, lighting problems or sudden jumps."
+  },
+  {
+   "window_id": "d6f09c5098",
+   "human": "motion_blur",
+   "judge": "no_visual_cause",
+   "confidence": 0.583,
+   "evidence": "The frames are sharp and well exposed, with plenty of structural texture such as pipes, machinery and railings. The view changes gradually as the drone moves, with no obvious blur, lighting problem, or sudden handling event."
+  },
+  {
+   "window_id": "4a251c3e81",
+   "human": "low_texture",
+   "judge": "motion_blur",
+   "confidence": 0.55,
+   "evidence": "The floor texture is smeared with horizontal streaks across all frames, and the background edges look soft. The scene barely changes between frames, which fits a low-parallax view with blur."
+  },
+  {
+   "window_id": "748b251840",
+   "human": "low_texture",
+   "judge": "no_visual_cause",
+   "confidence": 0.55,
+   "evidence": "Frames are sharp and well exposed, and the wooden wall, floor cable, bin and stand give enough texture to track. The view shifts smoothly across frames, with no blur, lighting changes or abrupt jumps."
+  }
+ ]
+}
