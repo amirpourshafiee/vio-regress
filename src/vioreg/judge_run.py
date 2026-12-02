@@ -84,7 +84,7 @@ def load_windows(labels_dir: Path, split: str):
     return out
 
 
-def plan_run(labels_dir, split, model, repeats, cache_dir):
+def plan_run(labels_dir, split, model, repeats, cache_dir, prompt_version="v1"):
     """Counts only, no API. calls_needed = uncached (window, repeat) pairs."""
     wins = load_windows(Path(labels_dir), split)
     cache_dir = Path(cache_dir)
@@ -92,14 +92,15 @@ def plan_run(labels_dir, split, model, repeats, cache_dir):
     for _, p in wins:
         png = p.read_bytes()
         for r in range(repeats):
-            if not (cache_dir / f"{cache_key(png, judge.CACHE_PROMPT, model, r)}.json").exists():
+            if not (cache_dir / f"{cache_key(png, judge.cache_prompt(prompt_version), model, r)}.json").exists():
                 need += 1
     return {"windows": len(wins), "repeats": repeats,
             "calls_total": len(wins) * repeats, "calls_needed": need}
 
 
 def run_judge(labels_dir, split, client, model, repeats, max_calls, cache_dir, out_path,
-              date=None, test_once=False, overwrite=False):
+              date=None, test_once=False, overwrite=False, prompt_version="v1"):
+    judge.get_prompt(prompt_version)  # unknown version fails before anything is written or billed
     if split not in ("dev", "test"):
         raise ValueError(f"split must be dev or test, got {split!r}")
     out_path = Path(out_path)
@@ -120,13 +121,13 @@ def run_judge(labels_dir, split, client, model, repeats, max_calls, cache_dir, o
     for rep in range(repeats):           # repeat outermost: a capped run still covers every window
         for wid, p in wins:
             png = p.read_bytes()
-            f = cache_dir / f"{cache_key(png, judge.CACHE_PROMPT, model, rep)}.json"
+            f = cache_dir / f"{cache_key(png, judge.cache_prompt(prompt_version), model, rep)}.json"
             if f.exists():
                 v, cached = json.loads(f.read_text()), True
                 v["ok"] = True
             else:
                 try:
-                    v = judge.judge_sheet(counting, model, png)
+                    v = judge.judge_sheet(counting, model, png, prompt_version=prompt_version)
                 except CapExceeded:
                     capped = True
                     break
@@ -136,7 +137,7 @@ def run_judge(labels_dir, split, client, model, repeats, max_calls, cache_dir, o
             cached_n += cached
             rows.append({"window_id": wid, "split": split, "run": rep, "label": v["label"],
                          "confidence": v["confidence"], "evidence": v["evidence"],
-                         "model": model, "prompt_version": judge.PROMPT_VERSION,
+                         "model": model, "prompt_version": prompt_version,
                          "settings": judge.REQUEST_SETTINGS_ID,
                          "cached": cached, "ok": v["ok"]})
         if capped:
@@ -170,6 +171,8 @@ def main(argv=None):
                     help="hard cap on API calls, retries included (no default on purpose)")
     ap.add_argument("--cache-dir", default=None, help="default: <labels-dir>/judge_cache")
     ap.add_argument("--out", default=None, help="default: <labels-dir>/vlm_<model>_<date>_<split>.csv")
+    ap.add_argument("--prompt-version", default="v1", choices=sorted(judge.PROMPTS),
+                    help="v1 = first prompt; v2 = v1 with the low_texture rule narrowed")
     ap.add_argument("--date", default=None)
     ap.add_argument("--test-once", action="store_true",
                     help="allow the test split; run it once with the frozen prompt and model")
@@ -179,13 +182,16 @@ def main(argv=None):
     labels_dir = Path(a.labels_dir)
     date = a.date or datetime.now(timezone.utc).strftime("%Y-%m-%d")
     cache_dir = Path(a.cache_dir) if a.cache_dir else labels_dir / "judge_cache"
-    out = Path(a.out) if a.out else labels_dir / f"vlm_{a.model}_{date}_{a.split}.csv"
+    tag = "" if a.prompt_version == "v1" else f"_{a.prompt_version}"
+    out = Path(a.out) if a.out else labels_dir / f"vlm_{a.model}_{date}_{a.split}{tag}.csv"
     if a.dry_run:
-        print(json.dumps(plan_run(labels_dir, a.split, a.model, a.repeats, cache_dir)))
+        print(json.dumps(plan_run(labels_dir, a.split, a.model, a.repeats, cache_dir,
+                                 a.prompt_version)))
         return 0
     try:
         s = run_judge(labels_dir, a.split, build_client(), a.model, a.repeats, a.max_calls,
-                      cache_dir, out, date=date, test_once=a.test_once, overwrite=a.overwrite)
+                      cache_dir, out, date=date, test_once=a.test_once, overwrite=a.overwrite,
+                      prompt_version=a.prompt_version)
     except (PermissionError, FileExistsError, FileNotFoundError, ValueError) as e:
         print(f"error: {e}")
         return 1
