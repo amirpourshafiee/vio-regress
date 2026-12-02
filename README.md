@@ -1,19 +1,33 @@
-# vioreg starter
+# vioreg
 
-**Write-up:** [vioreg part 1: a regression gate for visual-inertial odometry](docs/WRITEUP.md)
+An open-source regression harness for visual-inertial odometry (VIO, estimating motion from camera and inertial data), run on the EuRoC dataset. Two parts:
 
-Status (part 1): the regression gate is built and running.
+1. **A deterministic regression gate**, run nightly in continuous integration (CI), that decides whether a new VIO build is a regression.
+2. **A measured vision-language-model judge** that proposes a cause for a failing window from camera frames, evaluated against human labels with Cohen's kappa.
+
+**Write-ups**
+- [Part 1: a regression gate for visual-inertial odometry](docs/WRITEUP.md) (design, determinism evidence, fault injection, CI evidence)
+- [Part 2: the judge, how it was measured, and its limits](docs/WRITEUP_part2_judge.md)
+
+![Judge kappa vs human labels](docs/judge/judge_kappa.png)
+
+Headline results (details and caveats in part 2):
+- On 128 test windows, run once with the prompt and model frozen in git, the judge agrees with the human labels at kappa 0.28 (95% interval 0.15 to 0.41). It is useful on injected faults (kappa 0.62) and indistinguishable from chance on natural failures (0.03).
+- The human relabeling ceiling is kappa 0.75 on 40 windows (indicative only). Known limits: single human rater, the judge model family also wrote the prompt, and the dev/test split is by window rather than by sequence.
+
+Status:
 - The OpenVINS image is built from `docker/Dockerfile.openvins` by `.github/workflows/publish-image.yml`,
   pushed to GHCR and pinned by registry digest in `docker/IMAGE_REF` (see "Image identity" below).
 - `.github/workflows/nightly.yml` pulls that image and replays all 3 baseline sequences daily
-  and on manual dispatch. Run 43573219393 (2026-11-14) passed the gate on all 3 sequences
-  (docs/ci.md).
+  and on manual dispatch (docs/ci.md). A late recorder start on one machine type is tolerated by a narrow
+  waiver (docs/gate.md).
 - `.github/workflows/pr.yml` runs the unit tests and the gate on the committed golden results
   in `tests/golden_results`. It does not run OpenVINS.
 - Runner, scoring, report and threshold scripts: `scripts/run_sequence.sh`, `scripts/fetch_euroc.sh`,
   `python -m vioreg.score`, `python -m vioreg.report`, `scripts/make_thresholds.py`.
-- Not built: `src/vioreg/windows.py`, `judge.py` (VLM judge) and `kappa.py` are unit-tested
-  starter modules that have never been run on real data. There are no labels and no results.
+- Judge and labels: `python -m vioreg.judge_run` (frames only, cached, hard call cap, test split runs once),
+  `python -m vioreg.analyze_judge` (kappa overall and by source and label), human labels in `labels/`,
+  reports in `docs/judge/`.
 
     python3 -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
     pytest -m "not sequence and not slow"
