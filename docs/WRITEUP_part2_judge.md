@@ -25,6 +25,8 @@ A real finding from the nightly: on one machine type (Xeon 6975P-C) the recorder
 
 **Results (agreement with the human labels, Cohen's kappa).**
 
+![Judge kappa vs human labels](judge/judge_kappa.png)
+
 | Run | kappa | raw agreement |
 |---|---|---|
 | V1, dev (n=85) | 0.284 | 0.459 |
