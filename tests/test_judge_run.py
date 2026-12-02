@@ -245,3 +245,73 @@ def test_request_leaves_room_for_thinking_and_sets_low_effort(tmp_path):
 def test_cache_prompt_includes_request_settings():
     assert judge.REQUEST_SETTINGS_ID in judge.CACHE_PROMPT
     assert judge.PROMPT_V1 in judge.CACHE_PROMPT
+
+
+# ---------------------------------------------------------------- PROMPT_V2 (low_texture only)
+def _lines(p):
+    return p.splitlines()
+
+
+def test_v2_differs_from_v1_only_in_the_low_texture_line():
+    a, b = _lines(judge.PROMPT_V1), _lines(judge.PROMPT_V2)
+    assert len(a) == len(b)
+    diff = [(x, y) for x, y in zip(a, b) if x != y]
+    assert len(diff) == 1 and diff[0][0].startswith("- low_texture:") and diff[0][1].startswith("- low_texture:")
+    assert "whole view" in diff[0][1] and "part of the frame" in diff[0][1]
+
+
+def test_v2_prompt_is_frames_only():
+    text = judge.PROMPT_V2.lower()
+    for banned in ("secretseq", "peak", "error", "sequence", "injected", "control", "fault",
+                   "human", "pass 1"):
+        assert banned not in text, banned
+
+
+def test_v1_prompt_and_cache_key_are_unchanged():
+    assert judge.cache_prompt("v1") == judge.CACHE_PROMPT == judge.PROMPT_V1 + "\n#" + judge.REQUEST_SETTINGS_ID
+    assert judge.cache_prompt("v2") != judge.cache_prompt("v1")
+    assert judge.get_prompt("v1") is judge.PROMPT_V1
+
+
+def test_unknown_prompt_version_fails_before_any_call_or_file(tmp_path):
+    d, _ = make_dir(tmp_path)
+    c = FakeClient()
+    with pytest.raises(ValueError, match="unknown prompt version"):
+        run(d, c, prompt_version="v9")
+    assert c.calls == [] and not (d / "out.csv").exists()
+
+
+def test_v2_run_sends_the_v2_prompt_and_records_the_version(tmp_path):
+    d, _ = make_dir(tmp_path)
+    c = FakeClient()
+    run(d, c, prompt_version="v2")
+    sent = {call["messages"][0]["content"][1]["text"] for call in c.calls}
+    assert sent == {judge.PROMPT_V2}
+    assert {r["prompt_version"] for r in read_out(d / "out.csv")} == {"v2"}
+
+
+def test_v2_does_not_reuse_the_v1_cache_but_reuses_its_own(tmp_path):
+    d, _ = make_dir(tmp_path)
+    c1 = FakeClient(); run(d, c1)                                   # fills the v1 cache
+    c2 = FakeClient(); run(d, c2, prompt_version="v2", overwrite=True)
+    assert len(c2.calls) == 9                                       # nothing reused across versions
+    c3 = FakeClient(); run(d, c3, prompt_version="v2", overwrite=True)
+    assert c3.calls == []                                           # its own cache is free
+    c4 = FakeClient(); run(d, c4, overwrite=True)
+    assert c4.calls == []                                           # v1 cache still valid
+
+
+def test_dry_run_counts_v2_separately_from_v1(tmp_path):
+    d, _ = make_dir(tmp_path)
+    run(d, FakeClient())
+    assert jr.plan_run(d, "dev", "m-test", 3, d / "cache")["calls_needed"] == 0
+    assert jr.plan_run(d, "dev", "m-test", 3, d / "cache", "v2")["calls_needed"] == 9
+
+
+def test_cli_default_output_name_carries_the_version_for_v2(tmp_path, capsys, monkeypatch):
+    d, _ = make_dir(tmp_path)
+    monkeypatch.setattr(jr, "build_client", lambda: FakeClient())
+    assert jr.main(["--labels-dir", str(d), "--max-calls", "50", "--model", "m-test",
+                    "--date", "2026-12-01", "--prompt-version", "v2"]) == 0
+    assert (d / "vlm_m-test_2026-12-01_dev_v2.csv").exists()
+    assert not (d / "vlm_m-test_2026-12-01_dev.csv").exists()

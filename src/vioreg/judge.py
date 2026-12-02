@@ -106,6 +106,15 @@ LABEL_DESC_V1 = {
 }
 LABEL_HELP_V1 = "\n".join(f"- {k}: {v}" for k, v in LABEL_DESC_V1.items())
 
+# V2 changes ONLY low_texture. Dev finding (2026-12-01): V1 called low_texture 15 times against 5
+# human labels; in the sheets inspected, one big blank panel or curtain filled part of the frame
+# while the rest of the scene had plenty to track. Everything else is word for word V1.
+LABEL_DESC_V2 = {**LABEL_DESC_V1, "low_texture": (
+    "little to track in the whole view: blank walls, floor or panels fill most of the frame and "
+    "almost nothing else with texture is visible. A large blank area covering only part of the "
+    "frame does not count when the rest of the scene has plenty of texture to track")}
+LABEL_HELP_V2 = "\n".join(f"- {k}: {v}" for k, v in LABEL_DESC_V2.items())
+
 PROMPT_V1 = """The image is one contact sheet of 12 frames from the left camera of a drone,
 covering about 5 seconds, in time order: left to right, top to bottom. A visual-inertial
 odometry system estimates the drone's motion from images like these.
@@ -119,17 +128,35 @@ no_visual_cause. Choose unclear only if you cannot decide. Reply with JSON only,
 {{"label": "<label>", "confidence": <0..1>, "evidence": "<max 2 sentences>"}}""".format(
     label_help=LABEL_HELP_V1)
 
-CACHE_PROMPT = PROMPT_V1 + "\n#" + REQUEST_SETTINGS_ID  # cache key changes with any setting
+PROMPT_V2 = PROMPT_V1.replace(LABEL_HELP_V1, LABEL_HELP_V2)
+assert PROMPT_V2 != PROMPT_V1
+
+PROMPTS = {"v1": PROMPT_V1, "v2": PROMPT_V2}
 
 
-def judge_sheet(client, model: str, png: bytes, max_retries: int = 2) -> dict:
+def get_prompt(version: str) -> str:
+    if version not in PROMPTS:
+        raise ValueError(f"unknown prompt version {version!r}; known: {sorted(PROMPTS)}")
+    return PROMPTS[version]
+
+
+def cache_prompt(version: str) -> str:
+    """Cache-key text for one prompt version; changes with the prompt and any request setting."""
+    return get_prompt(version) + "\n#" + REQUEST_SETTINGS_ID
+
+
+CACHE_PROMPT = cache_prompt("v1")  # unchanged, so the V1 cache stays valid
+
+
+def judge_sheet(client, model: str, png: bytes, max_retries: int = 2,
+                prompt_version: str = "v1") -> dict:
     """Frames-only judging of one contact sheet. Every client call is a billable call, so each
     retry goes through `client` (the runner counts them). Parse failures become unclear with
     ok=False and are not trusted as a verdict."""
     content = [
         {"type": "image", "source": {"type": "base64", "media_type": "image/png",
                                      "data": base64.b64encode(png).decode()}},
-        {"type": "text", "text": PROMPT_V1},
+        {"type": "text", "text": get_prompt(prompt_version)},
     ]
     last = None
     for _ in range(max_retries + 1):
